@@ -609,7 +609,11 @@
             state.lastSync = new Date().toISOString();
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             const mainEl = document.getElementById('mainContent');
-            if (col === 'sopChecklists' && state.activeTab === 'tindakan' && mainEl && mainEl.contains(document.activeElement)) return;
+            const isEditingForm = mainEl && (
+              mainEl.contains(document.activeElement) ||
+              Array.from(mainEl.querySelectorAll('input[type="file"]')).some(inp => inp.files && inp.files.length > 0)
+            );
+            if (isEditingForm) return;
             renderAll();
           }
         } catch (e) {}
@@ -1664,7 +1668,7 @@
               <form id="formDp" class="space-y-3 text-xs">
                 <div>
                   <label class="block font-medium text-slate-700 mb-1">Pilih Pasien</label>
-                  <select name="patientId" required class="w-full border border-brand-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">${patientOptionsHtml()}</select>
+                  <select id="dpPatientSelect" name="patientId" required class="w-full border border-brand-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">${patientOptionsHtml(state.activeDpPatientId || '')}</select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
@@ -1998,7 +2002,11 @@
         const dpIds = new Set(state.dpRecords.map(d => d.patientId));
         const eligiblePts = filterByBranch(state.patients, 'id').filter(p => dpIds.has(p.id));
         const hasEligible = eligiblePts.length > 0;
-        const defaultPtId = hasEligible ? eligiblePts[0].id : '';
+        if (state.activeTanamPatientId && !eligiblePts.some(p => p.id === state.activeTanamPatientId)) {
+          state.activeTanamPatientId = '';
+        }
+        const defaultPtId = state.activeTanamPatientId || (hasEligible ? eligiblePts[0].id : '');
+        if (defaultPtId) state.activeTanamPatientId = defaultPtId;
         return `
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div class="lg:col-span-5 bg-white border border-brand-100 rounded-2xl p-5 shadow-sm h-fit">
@@ -2713,7 +2721,7 @@
               <form id="formKwitansi" class="space-y-3 text-xs">
                 <div>
                   <label class="block font-medium text-slate-700 mb-1">Pilih Pasien</label>
-                  <select id="kwtPatientSelect" name="patientId" required class="w-full border border-brand-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">${dpPatientOptionsHtml()}</select>
+                  <select id="kwtPatientSelect" name="patientId" required class="w-full border border-brand-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">${dpPatientOptionsHtml(state.activeKwtPatientId || '')}</select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
@@ -3377,6 +3385,7 @@
             state.activeTab = 'kwitansi';
             saveState();
             renderAll();
+            state.activeKwtPatientId = btn.dataset.goKwitansi;
             const sel = document.getElementById('kwtPatientSelect');
             if (sel) sel.value = btn.dataset.goKwitansi;
           });
@@ -3471,6 +3480,10 @@
         }
 
         // Form 2: DP
+        const dpPtSel = document.getElementById('dpPatientSelect');
+        if (dpPtSel) {
+          dpPtSel.addEventListener('change', (e) => { state.activeDpPatientId = e.target.value; });
+        }
         const formDp = document.getElementById('formDp');
         if (formDp) {
           let dpPhoto = '';
@@ -3507,6 +3520,7 @@
         const tanamPtSel = document.getElementById('tanamPatientSelect');
         if (tanamPtSel) {
           tanamPtSel.addEventListener('change', (e) => {
+            state.activeTanamPatientId = e.target.value;
             const box = document.getElementById('tanamPatientPreview');
             if (box) {
               box.innerHTML = renderTanamPatientCard(e.target.value);
@@ -3982,7 +3996,7 @@
             toggleBuktiTfField();
           }
 
-          if (patSelect) patSelect.addEventListener('change', autoFillKwitansiNominal);
+          if (patSelect) patSelect.addEventListener('change', () => { state.activeKwtPatientId = patSelect.value; autoFillKwitansiNominal(); });
           if (jenisSelect) jenisSelect.addEventListener('change', autoFillKwitansiNominal);
           autoFillKwitansiNominal();
 
