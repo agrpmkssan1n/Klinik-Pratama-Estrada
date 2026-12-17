@@ -414,8 +414,8 @@
         branchFilter: 'Semua',
         activeTab: 'dashboard',
         syncUrl: '',
-        supabaseUrl: 'https://hzmtlwazsbgqybbrtobm.supabase.co',
-        supabaseAnonKey: 'sb_publishable_2eVTVA5dz1NXfPVISWqWTA_JrqSSxIB',
+        supabaseUrl: 'https://gouetkpoukmwaerkxzjz.supabase.co',
+        supabaseAnonKey: 'sb_publishable_pyJ-b5k6O5K2awH1pbmHgA_YzrQ4kiK',
         demoMode: false,
         userProfile: null,
         lastSync: null,
@@ -451,7 +451,10 @@
             delete parsed.accounts;
             delete parsed.loggedInUserId;
             const merged = Object.assign({}, DEFAULT_STATE, parsed);
-            if (!merged.supabaseUrl) merged.supabaseUrl = DEFAULT_STATE.supabaseUrl;
+            if (!merged.supabaseUrl || merged.supabaseUrl.includes('hzmtlwazsbgqybbrtobm.supabase.co')) {
+              merged.supabaseUrl = DEFAULT_STATE.supabaseUrl;
+              merged.supabaseAnonKey = DEFAULT_STATE.supabaseAnonKey;
+            }
             if (!merged.supabaseAnonKey) merged.supabaseAnonKey = DEFAULT_STATE.supabaseAnonKey;
             return merged;
           }
